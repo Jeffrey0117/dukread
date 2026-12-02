@@ -56,7 +56,7 @@ function drawLeft() {
   setChildren(el.leftTabs, tabs(['shelf', 'outline'], T.left, state.layout.leftTab, (name) => setLayout({ leftTab: name })))
   const body = state.layout.leftTab === 'outline'
     ? outlinePanel({ hasBook: state.book !== null, outline: state.outline, onGo: (dest) => viewer.goToDest(dest) })
-    : shelfPanel({ books: state.books, currentId: state.book?.id, onOpen: (book) => openBook(book), onRemove: removeBook, onPick: pickBooks })
+    : shelfPanel({ books: state.books, currentId: state.book?.id, onOpen: (book) => openBook(book), onRemove: removeBook, onPick: pickBooks, onImport: importYoutube })
   setChildren(el.leftBody, body)
 }
 
@@ -154,6 +154,31 @@ const addPaths = (paths) => takeFiles(async () => {
   for (const path of paths) books.push(await api.addBook(path))
   return books
 })
+
+// ---- import from YouTube ---------------------------------------------------------------------
+
+function ytProgressText(ev) {
+  if (ev.stage === 'done') return null
+  const base = T.shelf.ytStage[ev.stage] ?? T.shelf.ytStart
+  const pct = typeof ev.percent === 'number' ? ` ${Math.round(ev.percent)}%` : ''
+  return `${base}${pct}`
+}
+
+let importing = false
+async function importYoutube(url) {
+  if (importing) return
+  importing = true
+  toast(T.shelf.ytStart)
+  try {
+    const book = await api.importYoutube(url, { showTimestamps: false })
+    await refreshBooks()
+    await openBook(book)
+  } catch (err) {
+    complain(err)
+  } finally {
+    importing = false
+  }
+}
 
 async function removeBook(book) {
   await api.removeBook(book.id).catch(complain)
@@ -278,6 +303,7 @@ function wire() {
     if (paths.length > 0) addPaths(paths)
   })
   api.onOpen((paths) => addPaths(paths))
+  api.onYoutubeProgress((ev) => { const text = ytProgressText(ev); if (text) toast(text) })
   attachReading({ container: el.scroll, popup, actions: { isStarred, toggleStar, addMark, writeNote } })
 }
 

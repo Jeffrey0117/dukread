@@ -3,3 +3,4 @@ src/renderer/vendor/
 dist/
 *.log
 .smoke/
+**/__pycache__/

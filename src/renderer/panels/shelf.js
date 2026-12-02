@@ -14,9 +14,13 @@ function bookRow(book, { current, onOpen, onRemove }) {
   )
 }
 
-export function shelfPanel({ books, currentId, onOpen, onRemove, onPick }) {
+export function shelfPanel({ books, currentId, onOpen, onRemove, onPick, onImport }) {
+  const input = h('input', { class: 'yt-url', type: 'text', spellcheck: 'false', placeholder: T.shelf.ytPlaceholder,
+    onkeydown: (event) => { if (event.key === 'Enter') go() } })
+  const go = () => { const url = input.value.trim(); if (url) { input.value = ''; onImport(url) } }
   return [
     h('button', { class: 'wide', onclick: onPick }, T.shelf.open),
+    h('div', { class: 'yt-row' }, input, h('button', { class: 'yt-go', title: T.shelf.ytHint, onclick: go }, T.shelf.yt)),
     books.length === 0
       ? h('div', { class: 'quiet' }, T.shelf.empty)
       : h('div', { class: 'rows' }, books.map((book) => bookRow(book, { current: book.id === currentId, onOpen, onRemove }))),

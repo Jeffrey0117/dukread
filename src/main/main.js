@@ -13,6 +13,7 @@ import { APP_SCHEME, APP_URL, registerApp } from './protocol.js'
 import { runSmoke } from './smoke.js'
 import { createTranslator } from './translate.js'
 import { createVocab } from './vocab.js'
+import { createImporter } from './youtube/importer.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const RENDERER_DIR = path.resolve(HERE, '../renderer')
@@ -20,6 +21,7 @@ const PRELOAD = path.resolve(HERE, '../preload.cjs')
 const DICT_FILE = path.resolve(HERE, '../../assets/dict.json')
 const LAYOUT_ARGUMENT = '--dukread-layout='
 const OPEN_CHANNEL = 'dukread:open'
+const YT_PROGRESS_CHANNEL = 'dukread:youtube-progress'
 const SMOKE = Boolean(process.env.DUKREAD_SMOKE_STEPS)
 
 // A separate data folder for tests and checks, so they never touch the real shelf.
@@ -80,6 +82,10 @@ async function start() {
   const dataDir = app.getPath('userData')
   const prefs = createPrefs({ dataDir })
   const dict = createDict(DICT_FILE)
+  const library = createLibrary({ dataDir })
+  const sendYt = (ev) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(YT_PROGRESS_CHANNEL, ev)
+  }
   const handlers = createHandlers({
     takeWaiting: () => {
       const paths = waiting
@@ -87,7 +93,8 @@ async function start() {
       pageListening = true
       return paths
     },
-    library: createLibrary({ dataDir }),
+    library,
+    importer: createImporter({ library, dataDir, send: sendYt }),
     notes: createNotes({ dataDir }),
     vocab: createVocab({ dataDir }),
     translator: createTranslator({ dataDir }),

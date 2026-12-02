@@ -50,6 +50,11 @@ button:hover { background: var(--hover); }
 .column-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; }
 
 .wide { width: 100%; border: 1px solid var(--line); padding: 6px; margin-bottom: 8px; }
+.yt-row { display: flex; gap: 6px; margin-bottom: 10px; }
+.yt-url { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.yt-url::placeholder { color: var(--quiet); }
+.yt-url:focus { outline: none; border-color: var(--accent); }
+.yt-go { border: 1px solid var(--line); padding: 5px 10px; white-space: nowrap; }
 .row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
 .row:hover { background: var(--hover); }
 .row-main { flex: 1; min-width: 0; }

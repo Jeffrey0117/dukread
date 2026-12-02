@@ -2,7 +2,7 @@
 // Error that carries its code, so callers can use try / catch and decide by `err.code`.
 const raw = window.dukread
 
-const ASKS = ['setLayout', 'listBooks', 'addBook', 'pickBooks', 'bookBytes', 'saveProgress', 'removeBook', 'listMarks', 'addMark', 'setNote', 'removeMark', 'listWords', 'addWord', 'removeWord', 'lookup', 'translate', 'translatePage', 'waitingFiles']
+const ASKS = ['setLayout', 'listBooks', 'addBook', 'pickBooks', 'bookBytes', 'saveProgress', 'removeBook', 'listMarks', 'addMark', 'setNote', 'removeMark', 'listWords', 'addWord', 'removeWord', 'lookup', 'translate', 'translatePage', 'waitingFiles', 'importYoutube']
 
 function ask(name) {
   return async (...args) => {
@@ -17,4 +17,5 @@ export const api = Object.freeze({
   layout: raw.layout,
   pathOf: raw.pathOf,
   onOpen: raw.onOpen,
+  onYoutubeProgress: raw.onYoutubeProgress,
 })

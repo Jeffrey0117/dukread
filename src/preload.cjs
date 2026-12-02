@@ -35,6 +35,11 @@ contextBridge.exposeInMainWorld('dukread', {
   translate: call('translate:text'),
   translatePage: call('translate:page'),
 
+  /** 從 YouTube 匯入:抓字幕(沒有才語音辨識)→ 產 PDF → 回傳上架後的書。 */
+  importYoutube: call('youtube:import'),
+  /** 匯入進度:{ stage, detail?, percent? }。 */
+  onYoutubeProgress: (listener) => { ipcRenderer.on('dukread:youtube-progress', (_event, ev) => listener(ev)) },
+
   /** Where a file dropped onto the window lives on disk. */
   pathOf: (file) => webUtils.getPathForFile(file),
   /** PDFs handed to the app before the page was up (the command line, "open with"). Asking also turns on onOpen. */
