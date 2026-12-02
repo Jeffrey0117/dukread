@@ -114,3 +114,57 @@ button:hover { background: var(--hover); }
 .bar-actions button { padding: 5px 12px; }
 
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; background: #2b2b2f; color: #fff; padding: 8px 16px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); }
+
+/* ---- shelf: lessons alongside books ---- */
+.shelf-label { color: var(--quiet); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; padding: 10px 8px 2px; }
+.shelf-label:first-child { padding-top: 2px; }
+.browse-btn { color: var(--accent); }
+
+/* ---- the lesson / browse stage ---- */
+#lesson-stage { position: absolute; inset: 0; overflow: auto; background: var(--bg); z-index: 2; user-select: text; }
+
+.lesson { max-width: 760px; margin: 0 auto; padding: 24px 28px 64px; }
+.lesson-head { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 4px; }
+.lesson-title { font-size: 22px; font-weight: 700; line-height: 1.35; }
+.lesson-sub { color: var(--quiet); margin-top: 4px; }
+.lesson-theme { margin-top: 8px; }
+.lesson-points { margin: 8px 0 0; padding-left: 18px; color: var(--text); }
+.lesson-points li { margin: 3px 0; }
+.lesson-src { display: inline-block; margin-top: 10px; color: var(--accent); text-decoration: none; }
+.lesson-src:hover { text-decoration: underline; }
+
+.lesson-tabs { display: flex; gap: 2px; position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 1; }
+.ltab { color: var(--quiet); border: 1px solid transparent; padding: 5px 14px; }
+.ltab:hover { background: var(--hover); }
+.ltab.on { color: var(--text); border-color: var(--line); background: var(--panel); }
+
+.seg { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.seg:last-child { border-bottom: 0; }
+.seg-en { font-size: 17px; line-height: 1.7; }
+.seg-zh { color: var(--quiet); margin-top: 5px; line-height: 1.7; }
+.lw { cursor: pointer; border-radius: 3px; padding: 0 1px; }
+.lw:hover { background: var(--mark); color: var(--text); }
+
+.lesson-vocab { display: grid; gap: 2px; }
+.lvocab { display: flex; gap: 12px; padding: 8px 6px; border-radius: 6px; }
+.lvocab:hover { background: var(--hover); }
+.lvocab-w { font-weight: 600; min-width: 140px; cursor: pointer; }
+.lvocab-w:hover { color: var(--accent); }
+.lvocab-t { color: var(--quiet); }
+
+.lquote { padding: 10px 0 10px 12px; border-left: 3px solid #f2c200; margin: 12px 0; }
+.lquote-en { font-size: 17px; line-height: 1.6; }
+.lquote-zh { color: var(--quiet); margin-top: 4px; }
+
+.browse { max-width: 900px; margin: 0 auto; padding: 18px 24px 64px; }
+.browse-head { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; background: var(--bg); padding: 6px 0 14px; z-index: 1; }
+.browse-back { color: var(--accent); }
+.browse-title { font-weight: 600; }
+.browse-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.vcard { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--panel); }
+.vcard:hover { border-color: var(--accent); }
+.vthumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--desk); }
+.vthumb-blank { display: block; }
+.vmeta { padding: 8px 10px 10px; }
+.vtitle { font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vchannel { color: var(--quiet); font-size: 12px; margin-top: 4px; }

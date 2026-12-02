@@ -10,15 +10,19 @@ import { vocabPanel } from './panels/vocab.js'
 import { zhPanel } from './panels/zh.js'
 import { createPopup } from './popup.js'
 import { attachReading } from './reading.js'
+import { browseView } from './lesson/browse-view.js'
+import { lessonView } from './lesson/lesson-view.js'
+import { makeWordLookup } from './word-lookup.js'
 import { errorText, fill, T } from './text.js'
 import { createViewer, FIT } from './viewer.js'
 import { createZhFollower } from './zh-follow.js'
 
 const $ = (id) => document.getElementById(id)
-const el = { main: $('main'), title: $('book-title'), pageInput: $('page-input'), pageTotal: $('page-total'), zoomLevel: $('zoom-level'), leftTabs: $('left-tabs'), leftBody: $('left-body'), rightTabs: $('right-tabs'), rightBody: $('right-body'), scroll: $('pages-scroll'), pages: $('pages'), empty: $('empty'), toast: $('toast') }
+const el = { main: $('main'), title: $('book-title'), pageBox: $('page-box'), pageInput: $('page-input'), pageTotal: $('page-total'), zoomBox: $('zoom-box'), zoomLevel: $('zoom-level'), leftTabs: $('left-tabs'), leftBody: $('left-body'), rightTabs: $('right-tabs'), rightBody: $('right-body'), scroll: $('pages-scroll'), pages: $('pages'), lessonStage: $('lesson-stage'), empty: $('empty'), toast: $('toast') }
 
 const DEFAULT_LAYOUT = { left: true, right: true, leftTab: 'shelf', rightTab: 'notes', scale: FIT }
-let state = { books: [], book: null, pages: 0, page: 1, marks: [], words: [], outline: [], layout: { ...DEFAULT_LAYOUT, ...api.layout }, scale: 1, fits: true, zh: { status: 'idle', page: 1, paragraphs: [], message: '' } }
+// `view` says what the stage shows: 'pdf' (a book or the empty desk), 'lesson', or 'browse'.
+let state = { view: 'pdf', books: [], book: null, lessons: [], lesson: null, lessonTab: 'read', browse: null, pages: 0, page: 1, marks: [], words: [], outline: [], layout: { ...DEFAULT_LAYOUT, ...api.layout }, scale: 1, fits: true, zh: { status: 'idle', page: 1, paragraphs: [], message: '' } }
 const set = (patch) => { state = { ...state, ...patch } }
 
 function later(fn, ms) {
@@ -38,14 +42,32 @@ const complain = (err) => toast(errorText(err))
 // ---- drawing ---------------------------------------------------------------------------------
 
 function drawBar() {
-  el.title.textContent = state.book?.title ?? T.appName
-  document.title = state.book ? `${state.book.title} — ${T.appName}` : T.appName
-  if (document.activeElement !== el.pageInput) el.pageInput.value = state.book ? String(state.page) : ''
-  el.pageTotal.textContent = state.book ? fill(T.bar.pageOf, { pages: state.pages }) : ''
-  el.zoomLevel.textContent = state.book ? `${Math.round(state.scale * 100)}%` : ''
+  const source = state.book ?? state.lesson
+  el.title.textContent = source?.title ?? T.appName
+  document.title = source ? `${source.title} — ${T.appName}` : T.appName
+  // Page number and zoom only mean something for a PDF.
+  const pdf = state.view === 'pdf' && state.book !== null
+  el.pageBox.hidden = !pdf
+  el.zoomBox.hidden = !pdf
+  if (pdf) {
+    if (document.activeElement !== el.pageInput) el.pageInput.value = String(state.page)
+    el.pageTotal.textContent = fill(T.bar.pageOf, { pages: state.pages })
+    el.zoomLevel.textContent = `${Math.round(state.scale * 100)}%`
+  }
   el.main.classList.toggle('no-left', !state.layout.left)
   el.main.classList.toggle('no-right', !state.layout.right)
-  el.empty.hidden = state.book !== null
+}
+
+function drawStage() {
+  const reading = state.view === 'lesson' || state.view === 'browse'
+  el.lessonStage.hidden = !reading
+  el.scroll.hidden = reading
+  el.empty.hidden = reading || state.book !== null
+  if (!reading) { setChildren(el.lessonStage); return }
+  const body = state.view === 'browse'
+    ? browseView({ view: state.browse, onOpen: openLesson, onBack: backToReading })
+    : lessonView({ lesson: state.lesson, tab: state.lessonTab, onTab: setLessonTab, onWord: lessonWord })
+  setChildren(el.lessonStage, body)
 }
 
 function tabs(names, labels, current, onPick) {
@@ -56,7 +78,7 @@ function drawLeft() {
   setChildren(el.leftTabs, tabs(['shelf', 'outline'], T.left, state.layout.leftTab, (name) => setLayout({ leftTab: name })))
   const body = state.layout.leftTab === 'outline'
     ? outlinePanel({ hasBook: state.book !== null, outline: state.outline, onGo: (dest) => viewer.goToDest(dest) })
-    : shelfPanel({ books: state.books, currentId: state.book?.id, onOpen: (book) => openBook(book), onRemove: removeBook, onPick: pickBooks, onImport: importYoutube })
+    : shelfPanel({ books: state.books, lessons: state.lessons, currentId: state.book?.id ?? state.lesson?.id, onOpen: (book) => openBook(book), onRemove: removeBook, onPick: pickBooks, onImport: importYoutube, onBrowse: browseLessons, onOpenLesson: openLesson, onRemoveLesson: removeLesson })
   setChildren(el.leftBody, body)
 }
 
@@ -72,7 +94,7 @@ function drawRight() {
   setChildren(el.rightBody, body)
 }
 
-const drawAll = () => { drawBar(); drawLeft(); drawRight() }
+const drawAll = () => { drawBar(); drawLeft(); drawRight(); drawStage() }
 
 // ---- layout ----------------------------------------------------------------------------------
 
@@ -110,6 +132,7 @@ const viewer = createViewer({
   onDrawn: (page, div) => paintPage(div, state.marks.filter((mark) => mark.page === page)),
 })
 const popup = createPopup({ root: $('popup'), scroller: el.scroll })
+const lookInto = makeWordLookup(popup)
 const zh = createZhFollower({
   viewer,
   wanted: () => (state.book && state.layout.right && state.layout.rightTab === 'zh' ? { bookId: state.book.id, page: state.page } : null),
@@ -120,7 +143,7 @@ async function openBook(book, page) {
   popup.hide()
   try {
     const [bytes, marks] = await Promise.all([api.bookBytes(book.id), api.listMarks(book.id)])
-    set({ book, marks, page: page ?? book.lastPage, pages: 0, outline: [], zh: { status: 'idle', page: page ?? book.lastPage, paragraphs: [], message: '' } })
+    set({ view: 'pdf', lesson: null, browse: null, book, marks, page: page ?? book.lastPage, pages: 0, outline: [], zh: { status: 'idle', page: page ?? book.lastPage, paragraphs: [], message: '' } })
     const pages = await viewer.open(bytes, { page: state.page, scale: state.layout.scale })
     set({ pages, outline: await viewer.outline(), books: state.books.map((other) => (other.id === book.id ? { ...other, pages } : other)) })
     saveProgress()
@@ -190,6 +213,55 @@ async function removeBook(book) {
   drawAll()
 }
 
+// ---- reelscript lessons ----------------------------------------------------------------------
+
+const refreshLessons = async () => set({ lessons: await api.reelscriptList() })
+const setLessonTab = (tab) => { set({ lessonTab: tab }); drawStage() }
+
+/** The dictionary popup for a word clicked inside a lesson. */
+function lessonWord(word, rect, sentence) {
+  lookInto({ word, rect, sentence, page: 0 }, { isStarred, toggleStar })
+}
+
+async function browseLessons() {
+  popup.hide()
+  await viewer.close()
+  set({ view: 'browse', book: null, marks: [], outline: [], pages: 0, browse: { status: 'loading', videos: [] } })
+  drawAll()
+  try {
+    const { videos } = await api.reelscriptBrowse({ limit: 40 })
+    set({ browse: { status: 'ready', videos } })
+  } catch (err) {
+    set({ browse: { status: 'error', videos: [], message: errorText(err) } })
+  }
+  if (state.view === 'browse') drawStage()
+}
+
+async function openLesson(id) {
+  popup.hide()
+  try {
+    const lesson = await api.reelscriptOpen(id)
+    await viewer.close()
+    set({ view: 'lesson', lesson, lessonTab: 'read', book: null, browse: null, marks: [], outline: [], pages: 0 })
+    await refreshLessons()
+  } catch (err) {
+    complain(err)
+  }
+  drawAll()
+}
+
+function backToReading() {
+  set({ view: state.lesson ? 'lesson' : 'pdf', browse: null })
+  drawAll()
+}
+
+async function removeLesson(id) {
+  await api.reelscriptRemove(id).catch(complain)
+  if (state.lesson?.id === id) set({ view: 'pdf', lesson: null })
+  await refreshLessons()
+  drawAll()
+}
+
 // ---- marks and notes -------------------------------------------------------------------------
 
 const repaint = () => paintAll(el.pages, state.marks, (page) => viewer.pageDiv(page))
@@ -230,6 +302,8 @@ function goToMark(mark) {
 // ---- words -----------------------------------------------------------------------------------
 
 const isStarred = (word) => state.words.some((entry) => entry.word === word)
+// Where a starred word came from — a PDF or a lesson. Both carry an id and a title.
+const currentSource = () => state.book ?? state.lesson
 
 async function unstar(word) {
   await api.removeWord(word).catch(complain)
@@ -239,8 +313,10 @@ async function unstar(word) {
 
 async function toggleStar(entry, picked) {
   if (isStarred(entry.word)) return unstar(entry.word)
+  const source = currentSource()
+  if (!source) return
   try {
-    await api.addWord({ word: entry.word, phonetic: entry.phonetic, translation: entry.translation, sentence: picked.sentence, bookId: state.book.id, bookTitle: state.book.title, page: picked.page })
+    await api.addWord({ word: entry.word, phonetic: entry.phonetic, translation: entry.translation, sentence: picked.sentence, bookId: source.id, bookTitle: source.title, page: picked.page })
     set({ words: await api.listWords() })
     if (state.layout.rightTab === 'vocab') drawRight()
   } catch (err) {
@@ -250,9 +326,12 @@ async function toggleStar(entry, picked) {
 
 async function goToWord(entry) {
   if (state.book?.id === entry.bookId) { viewer.goTo(entry.page); return }
+  if (state.lesson?.id === entry.bookId) return
   const book = state.books.find((other) => other.id === entry.bookId)
-  if (!book || book.missing) { complain({ code: book ? 'file_missing' : 'no_book' }); return }
-  await openBook(book, entry.page)
+  if (book && !book.missing) { await openBook(book, entry.page); return }
+  if (book) { complain({ code: 'file_missing' }); return }
+  // Not a PDF on the shelf — try it as a reelscript lesson (openLesson reports its own failure).
+  await openLesson(entry.bookId)
 }
 
 // ---- controls --------------------------------------------------------------------------------
@@ -310,8 +389,8 @@ function wire() {
 async function start() {
   wire()
   drawAll()
-  const [books, words] = await Promise.all([api.listBooks(), api.listWords()])
-  set({ books, words })
+  const [books, words, lessons] = await Promise.all([api.listBooks(), api.listWords(), api.reelscriptList().catch(() => [])])
+  set({ books, words, lessons })
   drawAll()
   // A PDF the app was started with comes first; otherwise pick up where the reading stopped.
   const handed = await api.waitingFiles()

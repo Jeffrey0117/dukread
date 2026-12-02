@@ -21,10 +21,14 @@ export const T = {
   left: { shelf: '書櫃', outline: '目錄' },
   shelf: {
     open: '開書',
-    empty: '還沒有書。',
+    empty: '還沒有書，也還沒逛過教材。',
     progress: '{page} / {pages}',
     missing: '找不到檔案',
     remove: '從書櫃拿掉',
+    browse: '逛 reelscript 教材',
+    lessons: '教材',
+    books: 'PDF',
+    lessonMeta: '{n} 句',
     yt: '匯入',
     ytPlaceholder: '貼 YouTube 網址，變成一本書',
     ytHint: '抓字幕（沒有才本機語音辨識），做成 PDF 放進書櫃',
@@ -58,6 +62,21 @@ export const T = {
     loading: '翻譯中…',
     noText: '這一頁沒有可以翻的字。',
     retry: '再試一次',
+  },
+
+  lesson: {
+    tabs: { read: '讀', vocab: '單字', quotes: '金句' },
+    watch: '看原片 ↗',
+    empty: '這堂課沒有句子。',
+    noVocab: '這堂課沒有挑出重點單字。',
+    noQuotes: '這堂課沒有金句。',
+  },
+  browse: {
+    title: 'reelscript 教材',
+    back: '← 回書櫃',
+    loading: '抓教材清單中…',
+    empty: '目前沒有公開教材。',
+    error: '抓不到教材清單，等一下再試。',
   },
 
   word: {

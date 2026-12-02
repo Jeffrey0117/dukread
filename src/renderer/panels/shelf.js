@@ -1,4 +1,5 @@
-// Left column, first tab: the books that have been opened, most recent first.
+// Left column, first tab: what there is to read. reelscript lessons (video-derived material) on top,
+// then the PDFs. Plus the two ways in: open a PDF, or go browse reelscript's public lessons.
 import { h, icon } from '../dom.js'
 import { fill, T } from '../text.js'
 
@@ -14,15 +15,37 @@ function bookRow(book, { current, onOpen, onRemove }) {
   )
 }
 
-export function shelfPanel({ books, currentId, onOpen, onRemove, onPick, onImport }) {
+function lessonRow(lesson, { current, onOpen, onRemove }) {
+  const classes = ['row', 'book', current ? 'current' : ''].filter(Boolean).join(' ')
+  return h('div', { class: classes, title: lesson.title, onclick: () => onOpen(lesson.id) },
+    h('div', { class: 'row-main' },
+      h('div', { class: 'book-title' }, lesson.title),
+      h('div', { class: 'row-meta' }, fill(T.shelf.lessonMeta, { n: lesson.segments })),
+    ),
+    h('button', { class: 'row-remove', title: T.shelf.remove, onclick: (event) => { event.stopPropagation(); onRemove(lesson.id) } }, icon('close')),
+  )
+}
+
+export function shelfPanel({ books, lessons, currentId, onOpen, onRemove, onPick, onImport, onBrowse, onOpenLesson, onRemoveLesson }) {
   const input = h('input', { class: 'yt-url', type: 'text', spellcheck: 'false', placeholder: T.shelf.ytPlaceholder,
     onkeydown: (event) => { if (event.key === 'Enter') go() } })
   const go = () => { const url = input.value.trim(); if (url) { input.value = ''; onImport(url) } }
+
+  const rows = []
+  const both = lessons.length > 0 && books.length > 0
+  if (lessons.length > 0) {
+    if (both) rows.push(h('div', { class: 'shelf-label' }, T.shelf.lessons))
+    for (const lesson of lessons) rows.push(lessonRow(lesson, { current: lesson.id === currentId, onOpen: onOpenLesson, onRemove: onRemoveLesson }))
+  }
+  if (books.length > 0) {
+    if (both) rows.push(h('div', { class: 'shelf-label' }, T.shelf.books))
+    for (const book of books) rows.push(bookRow(book, { current: book.id === currentId, onOpen, onRemove }))
+  }
+
   return [
     h('button', { class: 'wide', onclick: onPick }, T.shelf.open),
     h('div', { class: 'yt-row' }, input, h('button', { class: 'yt-go', title: T.shelf.ytHint, onclick: go }, T.shelf.yt)),
-    books.length === 0
-      ? h('div', { class: 'quiet' }, T.shelf.empty)
-      : h('div', { class: 'rows' }, books.map((book) => bookRow(book, { current: book.id === currentId, onOpen, onRemove }))),
+    h('button', { class: 'wide browse-btn', onclick: onBrowse }, T.shelf.browse),
+    rows.length > 0 ? h('div', { class: 'rows' }, rows) : h('div', { class: 'quiet' }, T.shelf.empty),
   ]
 }
