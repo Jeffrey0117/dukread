@@ -3,11 +3,16 @@
 import { AppError } from './errors.js'
 import { cleanLayout } from './prefs.js'
 
-export function createHandlers({ library, notes, vocab, dict, translator, prefs, pickFiles, takeWaiting, importer }) {
+export function createHandlers({ library, notes, vocab, dict, translator, prefs, pickFiles, takeWaiting, importer, reelscript }) {
   return {
     'library:list': () => library.list(),
     'library:add': (filePath) => library.add(filePath),
     'youtube:import': (url, opts) => importer.import(url, opts ?? {}),
+
+    'reelscript:browse': (opts) => reelscript.browse(opts ?? {}),
+    'reelscript:open': (id) => reelscript.open(id),
+    'reelscript:list': () => reelscript.list(),
+    'reelscript:remove': (id) => reelscript.remove(id),
     'library:pick': async () => {
       const paths = await pickFiles()
       const books = []

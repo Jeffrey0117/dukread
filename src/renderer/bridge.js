@@ -2,7 +2,7 @@
 // Error that carries its code, so callers can use try / catch and decide by `err.code`.
 const raw = window.dukread
 
-const ASKS = ['setLayout', 'listBooks', 'addBook', 'pickBooks', 'bookBytes', 'saveProgress', 'removeBook', 'listMarks', 'addMark', 'setNote', 'removeMark', 'listWords', 'addWord', 'removeWord', 'lookup', 'translate', 'translatePage', 'waitingFiles', 'importYoutube']
+const ASKS = ['setLayout', 'listBooks', 'addBook', 'pickBooks', 'bookBytes', 'saveProgress', 'removeBook', 'listMarks', 'addMark', 'setNote', 'removeMark', 'listWords', 'addWord', 'removeWord', 'lookup', 'translate', 'translatePage', 'waitingFiles', 'importYoutube', 'reelscriptBrowse', 'reelscriptOpen', 'reelscriptList', 'reelscriptRemove']
 
 function ask(name) {
   return async (...args) => {

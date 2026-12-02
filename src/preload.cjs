@@ -40,6 +40,12 @@ contextBridge.exposeInMainWorld('dukread', {
   /** 匯入進度:{ stage, detail?, percent? }。 */
   onYoutubeProgress: (listener) => { ipcRenderer.on('dukread:youtube-progress', (_event, ev) => listener(ev)) },
 
+  // reelscript:逛公開影片、打開一堂課(雙語)、書櫃裡的課、移除。
+  reelscriptBrowse: call('reelscript:browse'),
+  reelscriptOpen: call('reelscript:open'),
+  reelscriptList: call('reelscript:list'),
+  reelscriptRemove: call('reelscript:remove'),
+
   /** Where a file dropped onto the window lives on disk. */
   pathOf: (file) => webUtils.getPathForFile(file),
   /** PDFs handed to the app before the page was up (the command line, "open with"). Asking also turns on onOpen. */

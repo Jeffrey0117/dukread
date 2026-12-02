@@ -4,3 +4,4 @@ dist/
 *.log
 .smoke/
 **/__pycache__/
+reelscript.config.json

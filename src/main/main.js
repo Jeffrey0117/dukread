@@ -14,6 +14,7 @@ import { runSmoke } from './smoke.js'
 import { createTranslator } from './translate.js'
 import { createVocab } from './vocab.js'
 import { createImporter } from './youtube/importer.js'
+import { createLessons } from './reelscript/lessons.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const RENDERER_DIR = path.resolve(HERE, '../renderer')
@@ -95,6 +96,7 @@ async function start() {
     },
     library,
     importer: createImporter({ library, dataDir, send: sendYt }),
+    reelscript: createLessons({ dataDir }),
     notes: createNotes({ dataDir }),
     vocab: createVocab({ dataDir }),
     translator: createTranslator({ dataDir }),

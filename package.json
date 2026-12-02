@@ -34,7 +34,8 @@
     "files": [
       "src/**/*",
       "assets/**/*",
-      "package.json"
+      "package.json",
+      "reelscript.config.json"
     ],
     "directories": {
       "output": "dist",

@@ -85,6 +85,10 @@ export const T = {
     no_whisper: '這支沒有字幕，要本機語音辨識，但找不到 Python／whisper。',
     whisper_failed: '語音辨識失敗，等一下再試。',
     yt_empty: '這支影片沒有可讀的內容。',
+    reelscript_not_configured: '還沒設定 reelscript 的位址。',
+    reelscript_offline: '連不上 reelscript，等一下再試（已存的課離線也能讀）。',
+    reelscript_http: 'reelscript 回應異常，等一下再試。',
+    reelscript_bad_response: 'reelscript 的回應讀不懂，等一下再試。',
     failed: '出了點問題，再試一次。',
   },
 }
