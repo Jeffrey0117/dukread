@@ -6,7 +6,16 @@ const PAUSE_BREAK = 2.0 // 秒:cue 之間靜默超過這麼久 → 換段
 const MIN_PARA_CHARS = 200 // 短於這個不輕易斷
 const MAX_PARA_CHARS = 650 // 大約到這個長度就找機會斷
 
+// 音樂符號 ♩♪♫♬♭♮♯,和 [Music] / [Applause] / (music) / 【音樂】 這類非語音標記。
+const MUSIC_NOTE = /[♩-♯]/g
+const SOUND_CUE = /[[(【]\s*(?:music|applause|laughter|cheering|cheers|singing|instrumental|音樂|掌聲|笑聲|歡呼)[^\])】]*[\])】]/gi
+
 export const clean = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim()
+// 音符拿掉後可能留下空括號 [ ] ( ) 【 】,一併清掉。
+const EMPTY_BRACKET = /[[(【]\s*[\])】]/g
+/** clean + 拿掉音樂符號和非語音標記(給閱讀用,字幕裡的 ♪、[Music]、[♪♪♪] 讀起來是雜訊)。 */
+export const stripNoise = (t) =>
+  clean(String(t == null ? '' : t).replace(SOUND_CUE, ' ').replace(MUSIC_NOTE, ' ').replace(EMPTY_BRACKET, ' '))
 export const endsSentence = (t) => /[.?!。？！]["'”’)\]]*$/.test(clean(t))
 
 /**
@@ -19,7 +28,7 @@ export function toParagraphs(segments, opts = {}) {
   const maxC = opts.maxChars != null ? opts.maxChars : MAX_PARA_CHARS
 
   const cues = (Array.isArray(segments) ? segments : [])
-    .map((s) => ({ start: +s.start || 0, end: +s.end || +s.start || 0, text: clean(s.text) }))
+    .map((s) => ({ start: +s.start || 0, end: +s.end || +s.start || 0, text: stripNoise(s.text) }))
     .filter((c) => c.text)
 
   const out = []

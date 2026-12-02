@@ -43,6 +43,19 @@ test('clean 收斂空白', () => {
   assert.strictEqual(clean('  a   b\n c  '), 'a b c')
 })
 
+test('拿掉音樂符號與 [Music] 之類的非語音標記', () => {
+  const segs = [
+    { start: 0, end: 2, text: '[♪♪♪] ♪ We are no strangers to love ♪' },
+    { start: 2, end: 4, text: '[Music]' },
+    { start: 4, end: 6, text: '♫ You know the rules and so do I ♫' },
+  ]
+  const text = toParagraphs(segs, { minChars: 5 }).map((p) => p.text).join(' ')
+  assert.ok(!/[♩-♯]/.test(text), `不該有音樂符號：${text}`)
+  assert.ok(!/music/i.test(text), `不該有 [Music]：${text}`)
+  assert.ok(!/\[\s*\]/.test(text), `不該留下空括號：${text}`)
+  assert.ok(/strangers to love/.test(text) && /know the rules/.test(text), '歌詞文字要留著')
+})
+
 test('空輸入 → 空輸出', () => {
   assert.deepStrictEqual(toParagraphs([]), [])
   assert.deepStrictEqual(toParagraphs(null), [])
